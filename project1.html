@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Book Log</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Georgia', serif; background: #f5f0eb; }
+
+    /* ── Navbar ── */
+    nav {
+      background: #2c1f14; padding: 0 2rem;
+      display: flex; align-items: center; height: 65px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+    .logo { display: flex; align-items: center; gap: 0.6rem; text-decoration: none; margin-right: auto; cursor: pointer; }
+    .logo-icon { font-size: 1.6rem; }
+    .logo-text { color: #e8d5b7; font-size: 1.3rem; font-weight: bold; letter-spacing: 1px; }
+    .logo-text span { color: #c9843a; }
+    .nav-links { display: flex; list-style: none; gap: 0.5rem; }
+    .nav-links a {
+      text-decoration: none; color: #c9b99a; font-size: 0.9rem;
+      padding: 0.5rem 1.1rem; border-radius: 6px; display: flex;
+      align-items: center; gap: 0.4rem; transition: background 0.2s, color 0.2s; cursor: pointer;
+    }
+    .nav-links a:hover, .nav-links a.active { background: #c9843a; color: #fff; }
+
+    /* ── Pages ── */
+    .page { display: none; padding: 2rem; }
+    .page.active { display: block; }
+    .page h2 { color: #2c1f14; font-size: 1.6rem; margin-bottom: 1.2rem; }
+
+    /* ── Catalog Controls ── */
+    .catalog-controls { display: flex; gap: 1rem; align-items: center; margin-bottom: 1.8rem; flex-wrap: wrap; }
+    #search-input {
+      flex: 1; min-width: 200px; max-width: 400px; padding: 0.65rem 1rem;
+      border: 2px solid #c9b99a; border-radius: 8px; font-size: 0.95rem;
+      font-family: 'Georgia', serif; background: #fff; color: #2c1f14;
+      outline: none; transition: border-color 0.2s;
+    }
+    #search-input:focus { border-color: #c9843a; }
+    #group-select {
+      padding: 0.65rem 1rem; border: 2px solid #c9b99a; border-radius: 8px;
+      font-size: 0.95rem; font-family: 'Georgia', serif; background: #fff;
+      color: #2c1f14; outline: none; cursor: pointer; transition: border-color 0.2s;
+    }
+    #group-select:focus { border-color: #c9843a; }
+
+    /* ── Group Section ── */
+    .group-section { margin-bottom: 2.5rem; }
+    .group-heading {
+      font-size: 1.05rem; font-weight: bold; color: #2c1f14;
+      margin-bottom: 0.9rem; display: flex; align-items: center; gap: 0.6rem;
+    }
+    .group-heading::after {
+      content: ''; flex: 1; height: 2px;
+      background: linear-gradient(to right, #c9843a55, transparent); border-radius: 2px;
+    }
+    .group-avg {
+      font-size: 0.78rem; font-weight: normal; color: #c9843a;
+      background: #fdf3e7; border: 1px solid #e8c99a;
+      padding: 0.15rem 0.55rem; border-radius: 20px;
+      white-space: nowrap; flex-shrink: 0;
+    }
+
+    /* ── Book Scroll ── */
+    .book-scroll {
+      display: flex; gap: 1.2rem; overflow-x: auto;
+      padding-bottom: 0.8rem; scroll-snap-type: x mandatory;
+    }
+    .book-scroll::-webkit-scrollbar { height: 6px; }
+    .book-scroll::-webkit-scrollbar-track { background: #e8d5b7; border-radius: 4px; }
+    .book-scroll::-webkit-scrollbar-thumb { background: #c9843a; border-radius: 4px; }
+
+    /* ── Book Card ── */
+    .book-card {
+      min-width: 150px; max-width: 150px; background: #fff; border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1); overflow: hidden;
+      scroll-snap-align: start; transition: transform 0.2s, box-shadow 0.2s; flex-shrink: 0;
+      display: flex; flex-direction: column;
+    }
+    .book-card:hover { transform: translateY(-4px); box-shadow: 0 6px 16px rgba(0,0,0,0.15); }
+    .book-card img { width: 100%; height: 210px; object-fit: cover; display: block; }
+    .book-info { padding: 0.7rem; flex: 1; }
+    .book-title { font-size: 0.82rem; font-weight: bold; color: #2c1f14; margin-bottom: 0.2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .book-author { font-size: 0.72rem; color: #6b5744; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-stars { font-size: 0.7rem; margin-top: 0.3rem; color: #c9843a; letter-spacing: 1px; min-height: 1em; }
+    .remove-btn {
+      width: 100%; padding: 0.4rem 0; background: none;
+      border: none; border-top: 1px solid #f0e6d8;
+      color: #b07050; font-size: 0.72rem; font-family: 'Georgia', serif;
+      cursor: pointer; transition: background 0.2s, color 0.2s;
+    }
+    .remove-btn:hover { background: #fdf0e8; color: #a8682d; }
+
+    #no-results { color: #6b5744; margin-top: 1rem; font-style: italic; display: none; }
+
+    /* ── Change Status ── */
+    #page-status { display: none; padding: 2rem; }
+    #page-status.active { display: flex; flex-direction: column; align-items: center; }
+    #page-status h2 { text-align: left; width: 100%; max-width: 540px; }
+    .search-container { margin-bottom: 1.2rem; width: 100%; max-width: 540px; }
+    #status-search {
+      width: 100%; max-width: 540px; padding: 0.65rem 1rem;
+      border: 2px solid #c9b99a; border-radius: 8px; font-size: 0.95rem;
+      font-family: 'Georgia', serif; background: #fff; color: #2c1f14;
+      outline: none; transition: border-color 0.2s;
+    }
+    #status-search:focus { border-color: #c9843a; }
+    .status-list { display: flex; flex-direction: column; gap: 0.8rem; max-width: 540px; width: 100%; margin: 0 auto; }
+    .status-item {
+      background: #fff; border-radius: 10px; padding: 0.85rem 1rem;
+      display: flex; align-items: center; justify-content: space-between;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08); gap: 1rem;
+    }
+    .status-item-left { display: flex; flex-direction: column; gap: 0.25rem; flex: 1; min-width: 0; }
+    .status-item-title { font-size: 0.9rem; color: #2c1f14; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .status-item-stars { font-size: 0.78rem; color: #c9843a; min-height: 1em; }
+    .status-item-right { display: flex; align-items: center; }
+    .status-item select {
+      padding: 0.3rem 0.6rem; border: 2px solid #c9b99a; border-radius: 6px;
+      font-family: 'Georgia', serif; font-size: 0.8rem; color: #2c1f14;
+      background: #f5f0eb; outline: none; cursor: pointer;
+    }
+    .status-item select:focus { border-color: #c9843a; }
+
+    /* ── Add Book Page ── */
+    #page-add.active {
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: flex-start;
+      min-height: calc(100vh - 65px);
+    }
+    #page-add h2 { width: 100%; max-width: 440px; text-align: center; }
+
+    .add-form {
+      display: flex; flex-direction: column; gap: 1rem;
+      width: 100%; max-width: 440px; margin-top: 0.5rem;
+    }
+    .add-form input, .add-form select {
+      padding: 0.7rem 1rem; border: 2px solid #c9b99a; border-radius: 8px;
+      font-size: 0.95rem; font-family: 'Georgia', serif; color: #2c1f14;
+      background: #fff; outline: none; transition: border-color 0.2s; width: 100%;
+    }
+    .add-form input:focus, .add-form select:focus { border-color: #c9843a; }
+    .add-form button {
+      padding: 0.7rem; background: #c9843a; color: #fff; border: none;
+      border-radius: 8px; font-size: 0.95rem; font-family: 'Georgia', serif;
+      cursor: pointer; transition: background 0.2s;
+    }
+    .add-form button:hover { background: #a8682d; }
+    .add-form button:disabled { background: #c9b99a; cursor: default; }
+
+    .field-label {
+      font-size: 0.8rem; color: #6b5744; margin-bottom: -0.5rem;
+      font-style: italic;
+    }
+
+    .success-msg {
+      color: #4a7c59; background: #e6f4ec; border-radius: 8px;
+      padding: 0.6rem 1rem; font-size: 0.9rem; display: none;
+      width: 100%; max-width: 440px; text-align: center;
+    }
+
+    /* ── Remove Confirm Popup ── */
+    #remove-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 200; opacity: 0; pointer-events: none; transition: opacity 0.25s;
+    }
+    #remove-overlay.show { opacity: 1; pointer-events: all; }
+    #remove-popup {
+      background: #fff; border-radius: 14px; padding: 1.8rem 2rem;
+      max-width: 340px; width: 90%; text-align: center;
+      box-shadow: 0 10px 36px rgba(0,0,0,0.18);
+      transform: scale(0.88); transition: transform 0.25s;
+    }
+    #remove-overlay.show #remove-popup { transform: scale(1); }
+    #remove-popup h3 { color: #2c1f14; font-size: 1.1rem; margin-bottom: 0.5rem; }
+    #remove-popup p { color: #6b5744; font-size: 0.88rem; margin-bottom: 1.4rem; line-height: 1.5; }
+    .remove-actions { display: flex; gap: 0.75rem; justify-content: center; }
+    .remove-confirm-btn {
+      background: #c9843a; color: #fff; border: none;
+      padding: 0.55rem 1.4rem; border-radius: 8px; font-size: 0.9rem;
+      font-family: 'Georgia', serif; cursor: pointer; transition: background 0.2s;
+    }
+    .remove-confirm-btn:hover { background: #a8682d; }
+    .remove-cancel-btn {
+      background: none; color: #2c1f14; border: 2px solid #c9b99a;
+      padding: 0.55rem 1.4rem; border-radius: 8px; font-size: 0.9rem;
+      font-family: 'Georgia', serif; cursor: pointer; transition: border-color 0.2s, color 0.2s;
+    }
+    .remove-cancel-btn:hover { border-color: #2c1f14; }
+
+    /* ── Completion Popup ── */
+    .overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.3s;
+    }
+    .overlay.show { opacity: 1; pointer-events: all; }
+    .popup {
+      background: #fff; border-radius: 16px; padding: 2rem 2.2rem;
+      max-width: 380px; width: 90%; text-align: center;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.2);
+      transform: scale(0.85); transition: transform 0.3s;
+    }
+    .overlay.show .popup { transform: scale(1); }
+    .popup-confetti { font-size: 2.5rem; margin-bottom: 0.5rem; }
+    .popup h3 { color: #2c1f14; font-size: 1.3rem; margin-bottom: 0.3rem; }
+    .popup .popup-book { color: #c9843a; font-size: 1rem; margin-bottom: 1.2rem; font-style: italic; }
+    .popup p { color: #6b5744; font-size: 0.9rem; margin-bottom: 1.4rem; }
+
+    .star-rating { display: flex; justify-content: center; gap: 0; margin-bottom: 1.4rem; direction: rtl; }
+    .star-rating input { display: none; }
+    .star-rating label {
+      font-size: 1.8rem; color: #ddd; cursor: pointer;
+      transition: color 0.15s; display: inline-block; white-space: nowrap;
+    }
+    .star-rating label.full { width: 1.8rem; }
+    .star-rating label.half { width: 0.9rem; }
+    .star-rating input:checked ~ label { color: #ddd; }
+    .star-rating input:checked + label,
+    .star-rating input:checked + label ~ label { color: #c9843a; }
+
+    .popup-btn {
+      background: #c9843a; color: #fff; border: none;
+      padding: 0.6rem 1.6rem; border-radius: 8px; font-size: 0.95rem;
+      font-family: 'Georgia', serif; cursor: pointer; transition: background 0.2s;
+    }
+    .popup-btn:hover { background: #a8682d; }
+    .popup-btn-skip {
+      background: none; border: none; color: #a08060; font-size: 0.82rem;
+      font-family: 'Georgia', serif; cursor: pointer; margin-left: 0.8rem; text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a class="logo" onclick="showPage('catalog')">
+    <span class="logo-icon">📚</span>
+    <span class="logo-text">Book<span>Log</span></span>
+  </a>
+  <ul class="nav-links">
+    <li><a id="link-status" onclick="showPage('status')">Change Status</a></li>
+    <li><a id="link-add" onclick="showPage('add')">Add Book</a></li>
+  </ul>
+</nav>
+
+<!-- Catalog -->
+<div id="page-catalog" class="page active">
+  <h2>Book Catalog</h2>
+  <div class="catalog-controls">
+    <input type="text" id="search-input" placeholder="Search books..." oninput="renderCatalog()">
+    <select id="group-select" onchange="renderCatalog()">
+      <option value="genre">Group by Genre</option>
+      <option value="title">Group by Title (A–Z)</option>
+      <option value="author">Group by Author</option>
+      <option value="series">Group by Series</option>
+      <option value="status">Group by Status</option>
+    </select>
+  </div>
+  <div id="catalog-content"></div>
+  <p id="no-results">No books match your search.</p>
+</div>
+
+<!-- Change Status -->
+<div id="page-status" class="page">
+  <h2>Change Status</h2>
+  <div class="search-container">
+    <input type="text" id="status-search" placeholder="Search by title or author..." oninput="renderStatusList()">
+  </div>
+  <div class="status-list" id="status-list"></div>
+</div>
+
+<!-- Add Book -->
+<div id="page-add" class="page">
+  <h2>Add Book</h2>
+  <div class="add-form">
+    <span class="field-label">Book Title *</span>
+    <input type="text" id="new-title" placeholder="e.g. The Great Gatsby" oninput="fetchCoverPreview()">
+
+    <span class="field-label">Author</span>
+    <input type="text" id="new-author" placeholder="e.g. F. Scott Fitzgerald">
+
+    <span class="field-label">Genre *</span>
+    <select id="new-genre">
+      <option value="" disabled selected>Select a genre</option>
+      <option>Fantasy</option>
+      <option>Sci-Fi</option>
+      <option>Dystopian</option>
+      <option>Romance</option>
+      <option>Classic</option>
+      <option>Fiction</option>
+      <option>Non-Fiction</option>
+      <option>Mystery</option>
+      <option>Thriller</option>
+    </select>
+
+    <!-- Live cover preview -->
+    <div id="cover-preview-wrap" style="display:none; text-align:center;">
+      <img id="cover-preview-img" src="" alt="Cover Preview"
+        style="height:160px; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,0.15); object-fit:cover;">
+      <div id="cover-preview-meta" style="font-size:0.78rem; color:#6b5744; margin-top:0.4rem;"></div>
+    </div>
+
+    <button id="add-book-btn" onclick="addBook()" disabled>Add Book</button>
+  </div>
+  <div class="success-msg" id="success-msg">Book added to your catalog!</div>
+</div>
+
+<!-- Remove Confirm Popup -->
+<div id="remove-overlay">
+  <div id="remove-popup">
+    <h3>Remove Book</h3>
+    <p id="remove-msg"></p>
+    <div class="remove-actions">
+      <button class="remove-confirm-btn" onclick="confirmRemove()">Yes, Remove</button>
+      <button class="remove-cancel-btn" onclick="closeRemovePopup()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Completion Popup -->
+<div class="overlay" id="popup-overlay">
+  <div class="popup">
+    <div class="popup-confetti">🎉</div>
+    <h3>You finished a book!</h3>
+    <div class="popup-book" id="popup-title"></div>
+    <p>How would you rate it?</p>
+    <div class="star-rating" id="star-rating">
+      <input type="radio" name="rating" id="s5" value="5"><label for="s5" class="full">★</label>
+      <input type="radio" name="rating" id="s4" value="4"><label for="s4" class="full">★</label>
+      <input type="radio" name="rating" id="s3" value="3"><label for="s3" class="full">★</label>
+      <input type="radio" name="rating" id="s2" value="2"><label for="s2" class="full">★</label>
+      <input type="radio" name="rating" id="s1" value="1"><label for="s1" class="full">★</label>
+    </div>
+    <div>
+      <button class="popup-btn" onclick="saveRating()">Save Rating</button>
+      <button class="popup-btn-skip" onclick="closePopup()">Skip</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let books = [
+    { title: "The Hobbit",                 author: "J.R.R. Tolkien",     genre: "Fantasy",   series: "The Lord of the Rings", cover: "https://covers.openlibrary.org/b/id/8406786-M.jpg",  status: "To Read",   rating: null },
+    { title: "The Fellowship of the Ring", author: "J.R.R. Tolkien",     genre: "Fantasy",   series: "The Lord of the Rings", cover: "https://covers.openlibrary.org/b/id/8743161-M.jpg",  status: "Reading",   rating: null },
+    { title: "The Name of the Wind",       author: "Patrick Rothfuss",    genre: "Fantasy",   series: "Kingkiller Chronicle",  cover: "https://covers.openlibrary.org/b/id/8236873-M.jpg",  status: "To Read",   rating: null },
+    { title: "1984",                       author: "George Orwell",        genre: "Dystopian", series: "Standalone",            cover: "https://covers.openlibrary.org/b/id/8575708-M.jpg",  status: "Reading",   rating: null },
+    { title: "Brave New World",            author: "Aldous Huxley",        genre: "Dystopian", series: "Standalone",            cover: "https://covers.openlibrary.org/b/id/8775571-M.jpg",  status: "To Read",   rating: null },
+    { title: "Dune",                       author: "Frank Herbert",        genre: "Sci-Fi",    series: "Dune Chronicles",       cover: "https://covers.openlibrary.org/b/id/8758161-M.jpg",  status: "Completed", rating: 4.5 },
+    { title: "Dune Messiah",               author: "Frank Herbert",        genre: "Sci-Fi",    series: "Dune Chronicles",       cover: "https://covers.openlibrary.org/b/id/8757937-M.jpg",  status: "To Read",   rating: null },
+    { title: "Fahrenheit 451",             author: "Ray Bradbury",         genre: "Sci-Fi",    series: "Standalone",            cover: "https://covers.openlibrary.org/b/id/8228691-M.jpg",  status: "To Read",   rating: null },
+    { title: "Pride and Prejudice",        author: "Jane Austen",          genre: "Romance",   series: "Standalone",            cover: "https://covers.openlibrary.org/b/id/8739161-M.jpg",  status: "To Read",   rating: null },
+    { title: "The Great Gatsby",           author: "F. Scott Fitzgerald",  genre: "Classic",   series: "Standalone",            cover: "https://covers.openlibrary.org/b/id/7222246-M.jpg",  status: "Completed", rating: 3.5 },
+    { title: "To Kill a Mockingbird",      author: "Harper Lee",           genre: "Classic",   series: "Standalone",            cover: "https://covers.openlibrary.org/b/id/8228135-M.jpg",  status: "Completed", rating: 5 },
+    { title: "The Alchemist",              author: "Paulo Coelho",         genre: "Fiction",   series: "Standalone",            cover: "https://covers.openlibrary.org/b/id/8301396-M.jpg",  status: "Reading",   rating: null },
+    { title: "The Catcher in the Rye",     author: "J.D. Salinger",        genre: "Fiction",   series: "Standalone",            cover: "https://covers.openlibrary.org/b/id/8231432-M.jpg",  status: "Reading",   rating: null },
+  ];
+
+  let pendingRatingIdx = null;
+  let pendingRemoveIdx = null;
+  let coverFetchTimer  = null;
+  let pendingCover     = null;
+  let pendingAuthor    = 'Unknown Author';
+  let pendingSeries    = 'Standalone';
+
+  /* ── Helpers ── */
+  function starsDisplay(r) {
+    if (r === null) return '';
+    let s = '';
+    for (let i = 1; i <= 5; i++) {
+      s += i <= r ? '★' : '☆';
+    }
+    return s + ` (${r})`;
+  }
+
+  /* ── Add Book with Open Library cover fetch ── */
+  function fetchCoverPreview() {
+    clearTimeout(coverFetchTimer);
+    const title = document.getElementById('new-title').value.trim();
+    const wrap  = document.getElementById('cover-preview-wrap');
+    const btn   = document.getElementById('add-book-btn');
+
+    if (!title) {
+      wrap.style.display = 'none';
+      pendingCover  = null;
+      pendingAuthor = 'Unknown Author';
+      pendingSeries = 'Standalone';
+      validateAddForm();
+      return;
+    }
+
+    coverFetchTimer = setTimeout(async () => {
+      try {
+        const res  = await fetch(`https://openlibrary.org/search.json?title=${encodeURIComponent(title)}&limit=1&fields=cover_i,author_name,series`);
+        const data = await res.json();
+        const doc  = data.docs?.[0];
+
+        if (doc?.cover_i) {
+          pendingCover  = `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg`;
+          pendingAuthor = doc.author_name?.[0] || 'Unknown Author';
+          pendingSeries = doc.series?.[0]      || 'Standalone';
+
+          document.getElementById('cover-preview-img').src = pendingCover;
+          document.getElementById('cover-preview-meta').textContent = `by ${pendingAuthor}`;
+          wrap.style.display = 'block';
+        } else {
+          pendingCover  = 'https://placehold.co/150x210?text=No+Cover';
+          pendingAuthor = 'Unknown Author';
+          pendingSeries = 'Standalone';
+          wrap.style.display = 'none';
+        }
+      } catch {
+        pendingCover = 'https://placehold.co/150x210?text=No+Cover';
+        wrap.style.display = 'none';
+      }
+      validateAddForm();
+    }, 600);
+  }
+
+  function validateAddForm() {
+    const title = document.getElementById('new-title').value.trim();
+    const genre = document.getElementById('new-genre').value;
+    document.getElementById('add-book-btn').disabled = !(title && genre);
+  }
+
+  function addBook() {
+    const title = document.getElementById('new-title').value.trim();
+    const genre = document.getElementById('new-genre').value;
+    if (!title || !genre) return;
+
+    const manualAuthor = document.getElementById('new-author').value.trim();
+    const author = manualAuthor || pendingAuthor;
+    const cover  = pendingCover || 'https://placehold.co/150x210?text=No+Cover';
+    books.push({ title, author, genre, series: pendingSeries, cover, status: 'To Read', rating: null });
+
+    // Reset form
+    document.getElementById('new-title').value  = '';
+    document.getElementById('new-author').value = '';
+    document.getElementById('new-genre').selectedIndex = 0;
+    document.getElementById('cover-preview-wrap').style.display = 'none';
+    document.getElementById('add-book-btn').disabled = true;
+    pendingCover  = null;
+    pendingAuthor = 'Unknown Author';
+    pendingSeries = 'Standalone';
+
+    const msg = document.getElementById('success-msg');
+    msg.style.display = 'block';
+    setTimeout(() => msg.style.display = 'none', 3000);
+
+    renderCatalog();
+    renderStatusList();
+  }
+
+  /* ── Catalog ── */
+  function getGroupKey(b, by) {
+    if (by === 'title')  return b.title[0].toUpperCase();
+    if (by === 'author') return b.author.split(' ').pop();
+    if (by === 'series') return b.series;
+    if (by === 'status') return b.status;
+    return b.genre;
+  }
+
+  function renderCatalog() {
+    const q   = document.getElementById('search-input').value.toLowerCase();
+    const by  = document.getElementById('group-select').value;
+    const content   = document.getElementById('catalog-content');
+    const noResults = document.getElementById('no-results');
+    content.innerHTML = '';
+
+    const filtered = books.filter(b =>
+      b.title.toLowerCase().includes(q)  ||
+      b.author.toLowerCase().includes(q) ||
+      b.genre.toLowerCase().includes(q)  ||
+      (b.series || '').toLowerCase().includes(q)
+    );
+
+    if (!filtered.length) { noResults.style.display = 'block'; return; }
+    noResults.style.display = 'none';
+
+    const grouped = {};
+    filtered.forEach(b => {
+      const k = getGroupKey(b, by);
+      if (!grouped[k]) grouped[k] = [];
+      grouped[k].push(b);
+    });
+
+    Object.keys(grouped).sort().forEach(key => {
+      const section = document.createElement('div');
+      section.className = 'group-section';
+
+      const rated  = grouped[key].filter(b => b.rating !== null);
+      const avgHTML = rated.length
+        ? `<span class="group-avg">★ ${(rated.reduce((s, b) => s + b.rating, 0) / rated.length).toFixed(1)} avg</span>`
+        : '';
+
+      section.innerHTML = `<div class="group-heading">${key}${avgHTML}</div>`;
+
+      const scroll = document.createElement('div');
+      scroll.className = 'book-scroll';
+
+      grouped[key].forEach(b => {
+        const idx  = books.indexOf(b);
+        const meta = (by === 'author' || by === 'series') ? b.genre : b.author;
+        const card = document.createElement('div');
+        card.className = 'book-card';
+        card.innerHTML = `
+          <img src="${b.cover}" alt="${b.title}" onerror="this.src='https://placehold.co/150x210?text=No+Cover'">
+          <div class="book-info">
+            <div class="book-title" title="${b.title}">${b.title}</div>
+            <div class="book-author">${meta}</div>
+            <div class="card-stars">${starsDisplay(b.rating)}</div>
+          </div>
+          <button class="remove-btn" onclick="openRemovePopup(${idx})">Remove Book</button>`;
+        scroll.appendChild(card);
+      });
+
+      section.appendChild(scroll);
+      content.appendChild(section);
+    });
+  }
+
+  /* ── Status List ── */
+  function renderStatusList() {
+    const q    = (document.getElementById('status-search')?.value || '').toLowerCase();
+    const list = document.getElementById('status-list');
+    list.innerHTML = '';
+    books
+      .filter(b => b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q))
+      .forEach(b => {
+        const i = books.indexOf(b);
+        const item = document.createElement('div');
+        item.className = 'status-item';
+        item.innerHTML = `
+          <div class="status-item-left">
+            <div class="status-item-title" title="${b.title}">${b.title}</div>
+            <div class="status-item-stars">${starsDisplay(b.rating)}</div>
+          </div>
+          <div class="status-item-right">
+            <select onchange="handleStatusChange(${i}, this.value)">
+              ${['To Read','Reading','Completed'].map(s =>
+                `<option ${b.status === s ? 'selected' : ''}>${s}</option>`
+              ).join('')}
+            </select>
+          </div>`;
+        list.appendChild(item);
+      });
+  }
+
+  function handleStatusChange(i, val) {
+    books[i].status = val;
+    if (val === 'Completed') openPopup(i);
+    else renderCatalog();
+  }
+
+  /* ── Remove Popup ── */
+  function openRemovePopup(i) {
+    pendingRemoveIdx = i;
+    document.getElementById('remove-msg').textContent = `Are you sure you want to remove "${books[i].title}"?`;
+    document.getElementById('remove-overlay').classList.add('show');
+  }
+  function closeRemovePopup() {
+    document.getElementById('remove-overlay').classList.remove('show');
+    pendingRemoveIdx = null;
+  }
+  function confirmRemove() {
+    if (pendingRemoveIdx === null) return;
+    books.splice(pendingRemoveIdx, 1);
+    closeRemovePopup();
+    renderCatalog();
+    renderStatusList();
+  }
+  document.getElementById('remove-overlay').addEventListener('click', e => {
+    if (e.target === e.currentTarget) closeRemovePopup();
+  });
+
+  /* ── Completion Popup ── */
+  function openPopup(i) {
+    pendingRatingIdx = i;
+    document.getElementById('popup-title').textContent = books[i].title;
+    document.querySelectorAll('#star-rating input').forEach(r => r.checked = false);
+    if (books[i].rating !== null) {
+      const r = document.querySelector(`#star-rating input[value="${books[i].rating}"]`);
+      if (r) r.checked = true;
+    }
+    document.getElementById('popup-overlay').classList.add('show');
+  }
+  function closePopup() {
+    document.getElementById('popup-overlay').classList.remove('show');
+    pendingRatingIdx = null;
+    renderStatusList();
+    renderCatalog();
+  }
+  function saveRating() {
+    const checked = document.querySelector('#star-rating input:checked');
+    if (pendingRatingIdx !== null && checked)
+      books[pendingRatingIdx].rating = parseFloat(checked.value);
+    closePopup();
+  }
+  document.getElementById('popup-overlay').addEventListener('click', e => {
+    if (e.target === e.currentTarget) closePopup();
+  });
+
+  /* ── Navigation ── */
+  function showPage(name) {
+    if (event) event.preventDefault();
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+    document.getElementById('page-' + name).classList.add('active');
+    const link = document.getElementById('link-' + name);
+    if (link) link.classList.add('active');
+    if (name === 'status') renderStatusList();
+  }
+
+  // Also validate genre dropdown change
+  document.getElementById('new-genre').addEventListener('change', validateAddForm);
+
+  renderCatalog();
+</script>
+</body>
+</html>
